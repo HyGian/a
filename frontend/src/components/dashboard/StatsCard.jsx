@@ -1,20 +1,5 @@
-/**
- * @description Component thẻ thống kê (Stats Card) dùng trong Dashboard.
- * Hiển thị một chỉ số đơn lẻ với tiêu đề, giá trị, icon và xu hướng thay đổi.
- * Hỗ trợ 5 màu sắc: blue, green, yellow, red, purple.
- * @module StatsCard
- */
 
-/**
- * @description Component hiển thị thẻ thống kê với icon, giá trị và xu hướng.
- * @param {Object} props - Thuộc tính của component
- * @param {string} props.title - Tiêu đề của thẻ
- * @param {number|string} props.value - Giá trị hiển thị
- * @param {JSX.Element} props.icon - Icon SVG hiển thị trong thẻ
- * @param {number} [props.trend] - Phần trăm xu hướng thay đổi (dương: tăng, âm: giảm)
- * @param {'blue'|'green'|'yellow'|'red'|'purple'} [props.color='blue'] - Màu sắc chủ đạo
- * @returns {JSX.Element} Stats card component
- */
+
 const StatsCard = ({ title, value, icon, trend, color = 'blue' }) => {
   const colorClasses = {
     blue: 'bg-blue-50 text-blue-600 border-blue-200',

@@ -1,26 +1,12 @@
-/**
- * @description Trang nhúng Grafana Dashboard.
- * Cho phép chọn giữa các dashboard Grafana được cấu hình sẵn và hiển thị
- * qua iframe ở chế độ kiosk, tự động refresh mỗi 10 giây.
- * @module GrafanaPage
- */
+
 
 import { useState } from 'react';
 
-/**
- * @description Danh sách các dashboard Grafana có sẵn để lựa chọn.
- * @constant {Array<{uid: string, title: string, desc: string}>}
- */
 const DASHBOARDS = [
   { uid: 'fw-live', title: 'Live Logs', desc: 'Syslog + Docker container logs' },
   { uid: 'a1b2c3d4', title: 'Live', desc: 'Real-time log stream' },
 ];
 
-/**
- * @description Component trang Grafana, quản lý lựa chọn dashboard và nhúng iframe.
- * Chuyển đổi giữa các dashboard và hỗ trợ reload thủ công.
- * @returns {JSX.Element} Trang Grafana với iframe dashboard
- */
 const GrafanaPage = () => {
   const [selected, setSelected] = useState(DASHBOARDS[0]);
   const [ts, setTs] = useState(Date.now());

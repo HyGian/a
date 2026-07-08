@@ -1,23 +1,5 @@
-# ==============================================================================
-# docker-compose.yml – Định nghĩa toàn bộ stack dịch vụ Firewall Monitor
-# ==============================================================================
-# Bao gồm các service:
-#   mysql    – Cơ sở dữ liệu chính, lưu users, rules, logs.
-#   backend  – API server Node.js (host network, privileged để dùng iptables).
-#   frontend – Giao diện React (Vite) chạy trên nginx.
-#   nginx    – Reverse proxy chính, route request đến backend/frontend/grafana.
-#   loki     – Hệ thống thu thập và lưu trữ log (Grafana Loki).
-#   promtail – Agent gửi log từ Docker và syslog lên Loki.
-#   grafana  – Dashboard trực quan hóa dữ liệu (log, metrics).
-# ==============================================================================
 
 services:
-  # ============================================================================
-  # MySQL 8.0 – Cơ sở dữ liệu quan hệ
-  #   Port ngoài: 3307 (tránh xung đột với MySQL host nếu có)
-  #   Tự động chạy script khởi tạo trong ./mysql/init khi container start lần đầu
-  #   Có healthcheck để backend đợi MySQL sẵn sàng trước khi kết nối
-  # ============================================================================
   mysql:
     image: mysql:8.0
     container_name: firewall-mysql
@@ -39,12 +21,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # ============================================================================
-  # Backend – API Server Node.js (Express)
-  #   Dùng network_mode: host để có thể thao tác trực tiếp iptables của máy host
-  #   privileged: true để có quyền chạy lệnh iptables
-  #   Mount /etc/shadow và /etc/passwd (read-only) để xác thực mật khẩu hệ thống
-  # ============================================================================
   backend:
     build:
       context: ./backend
@@ -74,11 +50,6 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # ============================================================================
-  # Frontend – Giao diện người dùng (React + Vite)
-  #   Port: 3000 (internal), build từ Dockerfile trong ./frontend
-  #   Proxy /api về backend thông qua nginx nội bộ
-  # ============================================================================
   frontend:
     build:
       context: ./frontend
@@ -96,11 +67,6 @@ services:
       - firewall-net
     restart: unless-stopped
 
-  # ============================================================================
-  # Nginx – Reverse Proxy
-  #   Port: 80 (HTTP chính) và 8080 (dự phòng)
-  #   Route: / → frontend, /api/ → backend, /grafana/ → grafana
-  # ============================================================================
   nginx:
     build:
       context: ./nginx
@@ -118,11 +84,6 @@ services:
       - firewall-net
     restart: unless-stopped
 
-  # ============================================================================
-  # Loki – Hệ thống aggregate log (Grafana Loki)
-  #   Port: 3100, nhận log từ Promtail và cung cấp dữ liệu cho Grafana
-  #   Cấu hình lưu trữ local filesystem trong ./loki/data
-  # ============================================================================
   loki:
     image: grafana/loki:2.9.3
     container_name: firewall-loki
@@ -135,11 +96,6 @@ services:
       - firewall-net
     restart: unless-stopped
 
-  # ============================================================================
-  # Promtail – Agent thu thập log và gửi lên Loki
-  #   Đọc log từ Docker containers và syslog của máy host
-  #   Gửi dữ liệu đến Loki qua HTTP API (loki:3100)
-  # ============================================================================
   promtail:
     image: grafana/promtail:latest
     container_name: firewall-promtail
@@ -152,12 +108,6 @@ services:
       - firewall-net
     restart: unless-stopped
 
-  # ============================================================================
-  # Grafana – Dashboard trực quan hóa
-  #   Port: 3001, anonymous read-only access, sub-path /grafana qua nginx
-  #   Datasource: Loki (tự động provision từ ./grafana/datasources)
-  #   Dashboard: tự động import từ ./grafana/dashboards
-  # ============================================================================
   grafana:
     build:
       context: ./grafana
@@ -182,16 +132,10 @@ services:
       - firewall-net
     restart: unless-stopped
 
-# ==============================================================================
-# Network: firewall-net – Mạng bridge nội bộ cho các service giao tiếp
-# ==============================================================================
 networks:
   firewall-net:
     driver: bridge
 
-# ==============================================================================
-# Volumes: Lưu trữ dữ liệu bền vững (survive container restart/rebuild)
-# ==============================================================================
 volumes:
   mysql_data:
   grafana_data:

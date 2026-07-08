@@ -1,9 +1,4 @@
-/**
- * @description Component Header của ứng dụng Firewall Monitor.
- * Hiển thị logo, tên ứng dụng, dropdown thông báo (alerts), menu người dùng
- * với chức năng đổi mật khẩu và đăng xuất. Cố định ở đầu trang (sticky).
- * @module Header
- */
+
 
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
@@ -13,12 +8,6 @@ import { authChangePassword } from '../../services/authService';
 import { api } from '../../services/api';
 import { useState, useEffect, useRef } from 'react';
 
-/**
- * @description Hàm tiện ích tính thời gian tương đối từ một mốc thời gian.
- * Trả về chuỗi tiếng Việt mô tả khoảng thời gian đã trôi qua.
- * @param {string} dateStr - Chuỗi thời gian ISO
- * @returns {string} Chuỗi mô tả thời gian tương đối (vd: "5 phút trước")
- */
 const timeAgo = (dateStr) => {
   const sec = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
   if (sec < 60) return 'Vừa xong';
@@ -27,15 +16,10 @@ const timeAgo = (dateStr) => {
   return `${Math.floor(sec / 86400)} ngày trước`;
 };
 
-/**
- * @description Component Header với bell notification, user dropdown và modal đổi mật khẩu.
- * Quản lý state cho alert dropdown, user menu, change password modal và form validation.
- * @returns {JSX.Element} Header component
- */
 const Header = () => {
   const { user, logout } = useAuth();
   const { alertInfo, clearAlert, addToast } = useToast();
-  const { requestPermission } = useNotifications();
+  const { requestPermission, markAsRead } = useNotifications();
   const [showDropdown, setShowDropdown] = useState(false);
   const [showAlertDropdown, setShowAlertDropdown] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -80,10 +64,10 @@ const Header = () => {
     }
   };
 
-  const toggleAlertDropdown = () => {
+  const toggleAlertDropdown = async () => {
     if (!showAlertDropdown) {
+      await markAsRead();
       fetchAlerts();
-      clearAlert();
     }
     setShowAlertDropdown(!showAlertDropdown);
   };

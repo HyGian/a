@@ -1,18 +1,8 @@
-/**
- * @description Component Sidebar điều hướng chính của ứng dụng.
- * Hiển thị danh sách menu với icon và label, hỗ trợ thu gọn (collapse).
- * Đánh dấu active item dựa trên URL hiện tại. Responsive: fixed trên mobile, sticky trên desktop.
- * @module Sidebar
- */
+
 
 import { Link, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 
-/**
- * @description Danh sách các mục menu điều hướng trong sidebar.
- * Mỗi mục bao gồm đường dẫn, nhãn hiển thị và icon SVG.
- * @constant {Array<{path: string, label: string, icon: JSX.Element}>}
- */
 const menuItems = [
   { path: '/dashboard', label: 'Tổng quan', icon: (
     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
@@ -31,10 +21,6 @@ const menuItems = [
   )},
 ];
 
-/**
- * @description Component sidebar điều hướng với khả năng thu gọn.
- * @returns {JSX.Element} Sidebar component
- */
 const Sidebar = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const location = useLocation();

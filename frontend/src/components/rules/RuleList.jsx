@@ -1,22 +1,7 @@
-/**
- * @description Component hiển thị danh sách Firewall Rules dưới dạng bảng.
- * Hỗ trợ tìm kiếm, lọc, sửa, xóa và bật/tắt rules. Hiển thị badge màu
- * cho action và trạng thái hoạt động. Các nút thao tác ẩn/hiện khi hover.
- * @module RuleList
- */
+
 
 import { useState } from 'react';
 
-/**
- * @description Component bảng danh sách rules với tìm kiếm và các thao tác CRUD.
- * @param {Object} props - Thuộc tính của component
- * @param {Array} props.rules - Danh sách rules cần hiển thị
- * @param {function} props.onEdit - Callback khi người dùng chọn sửa rule (nhận rule object)
- * @param {function} props.onDelete - Callback khi người dùng xóa rule (nhận id)
- * @param {function} props.onToggle - Callback khi người dùng bật/tắt rule (nhận id, isActive)
- * @param {function} [props.onRefresh] - Callback để tải lại danh sách sau thao tác
- * @returns {JSX.Element} Bảng danh sách rules
- */
 const RuleList = ({ rules, onEdit, onDelete, onToggle, onRefresh }) => {
   const [searchTerm, setSearchTerm] = useState('');
 

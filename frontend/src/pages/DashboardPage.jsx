@@ -1,9 +1,4 @@
-/**
- * @description Trang tổng quan (Dashboard) của Firewall Monitor.
- * Hiển thị các chỉ số thống kê chính, biểu đồ tấn công và danh sách IP tấn công hàng đầu.
- * Tự động tải dữ liệu từ nhiều API endpoint khi component được mount.
- * @module DashboardPage
- */
+
 
 import { useState, useEffect } from 'react';
 import { dashboardService } from '../services/dashboardService';

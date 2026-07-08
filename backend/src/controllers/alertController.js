@@ -1,4 +1,4 @@
-import { checkNewAttacks, sendDesktopAlert } from '../services/alertService.js';
+import { checkNewAttacks, sendDesktopAlert, markAlertAsRead, getAlertStatus } from '../services/alertService.js';
 import { pool } from '../config/database.js';
 
 export async function triggerAlertController(req, res) {
@@ -35,5 +35,21 @@ export async function latestAlertController(req, res) {
       `SELECT COUNT(*) as total FROM attack_logs WHERE last_seen >= NOW() - INTERVAL 24 HOUR`
     );
     res.json({ recent: rows, total24h: total[0]?.total || 0 });
+  } catch (err) { res.status(500).json({ message: err.message }); }
+}
+
+export async function markAlertReadController(req, res) {
+  try {
+    const { hash } = req.body;
+    if (!hash) return res.status(400).json({ message: 'Missing hash' });
+    markAlertAsRead(hash);
+    res.json({ message: 'Alert marked as read' });
+  } catch (err) { res.status(500).json({ message: err.message }); }
+}
+
+export async function getAlertHashController(req, res) {
+  try {
+    const status = getAlertStatus();
+    res.json(status);
   } catch (err) { res.status(500).json({ message: err.message }); }
 }

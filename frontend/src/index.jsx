@@ -1,8 +1,4 @@
-/**
- * @description Điểm vào chính của ứng dụng Firewall Monitor.
- * Render React app vào DOM với BrowserRouter và AuthProvider bao bọc toàn bộ ứng dụng.
- * @module index
- */
+
 
 import React from 'react';
 import ReactDOM from 'react-dom/client';

@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""
-fw-cli.py — Công cụ quản lý firewall cục bộ bằng dòng lệnh
-Đồ án: Hệ thống giám sát tường lửa trên Linux
-"""
 
 import os
 import sys
@@ -25,48 +21,25 @@ TOKEN_FILE = os.path.expanduser("~/.fw_token")
 console = Console()
 err_console = Console(stderr=True)
 
-# ─── helpers ────────────────────────────────────────────────────────────────
-
 def get_token():
-    """Đọc token JWT từ file lưu trữ cục bộ (~/.fw_token).
-
-    Returns:
-        str | None: Token đã lưu, hoặc None nếu chưa đăng nhập.
-    """
+    
     if os.path.exists(TOKEN_FILE):
         with open(TOKEN_FILE) as f:
             return f.read().strip()
     return None
 
-
 def save_token(token):
-    """Lưu token JWT vào file cục bộ (~/.fw_token) để tái sử dụng.
-
-    Args:
-        token (str): Token JWT nhận được sau khi đăng nhập thành công.
-    """
+    
     with open(TOKEN_FILE, "w") as f:
         f.write(token)
 
-
 def clear_token():
-    """Xóa file token cục bộ, tương đương với đăng xuất."""
+    
     if os.path.exists(TOKEN_FILE):
         os.remove(TOKEN_FILE)
 
-
 def api_call(method, path, data=None, auth_required=True):
-    """Gửi HTTP request đến backend API và trả về JSON response.
-
-    Args:
-        method (str): Phương thức HTTP (GET, POST, PUT, DELETE, PATCH).
-        path (str): Đường dẫn API (vd: /rules, /auth/login).
-        data (dict | None): Dữ liệu gửi kèm (body JSON).
-        auth_required (bool): Có yêu cầu xác thực JWT hay không.
-
-    Returns:
-        dict | list | None: Dữ liệu JSON từ response, hoặc None nếu 204 No Content.
-    """
+    
     url = f"{API_BASE}{path}"
     headers = {"Content-Type": "application/json"}
     if auth_required:
@@ -104,9 +77,8 @@ def api_call(method, path, data=None, auth_required=True):
         err_console.print(f"[red]❌ Lỗi: {e}[/red]")
         sys.exit(1)
 
-
 def run_iptables(args, check=False):
-    """Chạy lệnh iptables với sudo."""
+    
     cmd = f"sudo iptables {args}"
     try:
         result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=10)
@@ -116,25 +88,16 @@ def run_iptables(args, check=False):
     except Exception as e:
         return False, str(e)
 
-
-# ─── CLI group ──────────────────────────────────────────────────────────────
-
 @click.group()
 @click.version_option("1.0.0", prog_name="fw-cli")
 def cli():
-    """🔥 Firewall Monitor CLI — Quản lý tường lửa Linux từ dòng lệnh.
-
-    Kết nối đến backend API để đồng bộ cấu hình và giám sát.
-    """
-
-
-# ─── auth commands ──────────────────────────────────────────────────────────
+    
 
 @cli.command()
 @click.option("--username", prompt="Tên đăng nhập", help="Tên đăng nhập")
 @click.option("--password", prompt="Mật khẩu", hide_input=True, help="Mật khẩu")
 def login(username, password):
-    """Đăng nhập và lưu token JWT."""
+    
     try:
         r = requests.post(
             f"{API_BASE}/auth/login",
@@ -153,14 +116,13 @@ def login(username, password):
         err_console.print(f"[red]❌ Không kết nối được đến API ({API_BASE})[/red]")
         sys.exit(1)
 
-
 @cli.command()
 @click.option("--username", prompt="Tên đăng nhập")
 @click.option("--password", prompt="Mật khẩu", hide_input=True)
 @click.option("--email", default="")
 @click.option("--host-password", prompt="Mật khẩu máy Linux", hide_input=True)
 def register(username, password, email, host_password):
-    """Đăng ký tài khoản mới (yêu cầu mật khẩu máy Linux)."""
+    
     try:
         r = requests.post(
             f"{API_BASE}/auth/register",
@@ -185,15 +147,11 @@ def register(username, password, email, host_password):
         err_console.print(f"[red]❌ Không kết nối được đến API ({API_BASE})[/red]")
         sys.exit(1)
 
-
 @cli.command()
 def logout():
-    """Đăng xuất và xóa token."""
+    
     clear_token()
     console.print("[green]✅ Đã đăng xuất.[/green]")
-
-
-# ─── rule commands ──────────────────────────────────────────────────────────
 
 @cli.command()
 @click.option("--chain", type=click.Choice(["INPUT", "OUTPUT", "FORWARD"]), default="INPUT", help="Chain")
@@ -204,7 +162,7 @@ def logout():
 @click.option("--desc", "description", default="", help="Mô tả")
 @click.option("--local", is_flag=True, help="Chỉ áp dụng local, không gọi API")
 def add(chain, protocol, port, action, source_ip, description, local):
-    """Thêm rule firewall mới."""
+    
     rule = {
         "chain": chain,
         "protocol": protocol,
@@ -230,11 +188,10 @@ def add(chain, protocol, port, action, source_ip, description, local):
     if data:
         console.print(f"[green]✅ Rule #{data['id']} đã tạo và áp dụng[/green]")
 
-
 @cli.command("list")
 @click.option("--local", "show_local", is_flag=True, help="Hiển thị iptables rules thực tế")
 def list_rules(show_local):
-    """Hiển thị danh sách firewall rules."""
+    
     if show_local:
         ok, out = run_iptables("-L -n -v --line-numbers")
         if ok:
@@ -274,40 +231,34 @@ def list_rules(show_local):
 
     console.print(table)
 
-
 @cli.command()
 @click.argument("rule_id", type=int)
 def delete(rule_id):
-    """Xóa rule theo ID."""
+    
     api_call("DELETE", f"/rules/{rule_id}")
     console.print(f"[green]✅ Rule #{rule_id} đã xóa.[/green]")
-
 
 @cli.command()
 @click.argument("rule_id", type=int)
 @click.option("--enable/--disable", default=True, help="Bật/tắt rule")
 def toggle(rule_id, enable):
-    """Bật/tắt rule theo ID."""
+    
     api_call("PATCH", f"/rules/{rule_id}/status", {"is_active": enable})
     state = "bật" if enable else "tắt"
     console.print(f"[green]✅ Rule #{rule_id} đã {state}.[/green]")
 
-
 @cli.command()
 @click.confirmation_option(prompt="⚠️  Xóa TẤT CẢ rules (cả local và API)?")
 def flush():
-    """Xóa tất cả firewall rules."""
+    
     run_iptables("-F")
     api_call("POST", "/rules/flush")
     console.print("[green]✅ Tất cả rules đã được xóa.[/green]")
 
-
-# ─── monitor commands ───────────────────────────────────────────────────────
-
 @cli.command()
 @click.option("--limit", type=int, default=20, help="Số lượng log hiển thị")
 def logs(limit):
-    """Hiển thị attack logs gần đây."""
+    
     data = api_call("GET", f"/logs/logs?limit={limit}")
     logs_list = data if isinstance(data, list) else data.get("logs", []) if data else []
 
@@ -338,10 +289,9 @@ def logs(limit):
 
     console.print(table)
 
-
 @cli.command()
 def stats():
-    """Hiển thị thống kê tấn công."""
+    
     data = api_call("GET", "/logs/stats") or []
 
     if not data:
@@ -358,11 +308,10 @@ def stats():
 
     console.print(table)
 
-
 @cli.command()
 @click.option("--limit", type=int, default=10, help="Số lượng IP hiển thị")
 def top_ips(limit):
-    """Hiển thị top IP bị chặn nhiều nhất."""
+    
     data = api_call("GET", f"/logs/top-ips?limit={limit}") or []
 
     if not data:
@@ -380,11 +329,10 @@ def top_ips(limit):
 
     console.print(table)
 
-
 @cli.command()
 @click.option("--limit", type=int, default=20, help="Số lượng lịch sử")
 def history(limit):
-    """Hiển thị lịch sử thay đổi cấu hình."""
+    
     data = api_call("GET", f"/logs/history?limit={limit}") or []
 
     if not data:
@@ -412,22 +360,19 @@ def history(limit):
 
     console.print(table)
 
-
 @cli.command()
 def sync():
-    """Đồng bộ attack logs từ Loki về MySQL."""
+    
     data = api_call("POST", "/logs/sync")
     if data:
         count = data.get("count", 0)
         console.print(f"[green]✅ Đã đồng bộ {count} attack log mới.[/green]")
 
-
 @cli.command()
 def status():
-    """Hiển thị trạng thái tổng quan."""
+    
     console.print(Panel.fit("[bold blue]🔥 Firewall Monitor[/bold blue]", border_style="blue"))
 
-    # API health
     try:
         r = requests.get(f"{API_BASE}/health", timeout=5)
         if r.status_code == 200:
@@ -437,15 +382,12 @@ def status():
     except Exception:
         console.print("[red]🔴 Backend API: Không kết nối được[/red]")
 
-    # iptables status
     ok, _ = run_iptables("-L INPUT -n", check=True)
     console.print(f"[green]🟢 iptables: {'Hoạt động' if ok else 'Lỗi'}[/green]" if ok else "[red]🔴 iptables: Lỗi[/red]")
 
-    # Rule count
     rules = api_call("GET", "/rules") or []
     console.print(f"[cyan]📋 Rules: {len(rules)}[/cyan]")
 
-    # Summary
     try:
         summary = api_call("GET", "/dashboard/summary")
         if summary:
@@ -454,15 +396,11 @@ def status():
     except Exception:
         pass
 
-    # Auth status
     token = get_token()
     if token:
         console.print("[green]🔑 Đã đăng nhập[/green]")
     else:
         console.print("[dim]🔒 Chưa đăng nhập. Chạy: fw-cli login[/dim]")
-
-
-# ─── testing / simulation ──────────────────────────────────────────────────
 
 @cli.command()
 @click.argument("target_ip", default="192.168.1.1")
@@ -470,11 +408,7 @@ def status():
 @click.option("--port", type=int, default=22, help="Port đích")
 @click.option("--protocol", type=click.Choice(["tcp", "udp"]), default="tcp", help="Giao thức")
 def simulate_attack(target_ip, count, port, protocol):
-    """Giả lập tấn công để kiểm thử giám sát.
     
-    Gửi gói tin đến IP/port bị chặn để tạo IPTABLES-DROPPED logs.
-    Yêu cầu quyền sudo.
-    """
     if protocol == "tcp":
         tool = "hping3"
         base_cmd = f"hping3 -c {count} -S -p {port} {target_ip} 2>/dev/null"
@@ -482,7 +416,6 @@ def simulate_attack(target_ip, count, port, protocol):
         tool = "hping3"
         base_cmd = f"hping3 -c {count} -2 -p {port} {target_ip} 2>/dev/null"
 
-    # Try hping3 first, fall back to nc
     ok, out = subprocess.run(f"which {tool}", shell=True, capture_output=True, text=True).returncode, ""
     if ok != 0:
         console.print(f"[yellow]⚠️  {tool} không có sẵn, dùng nc...[/yellow]")
@@ -500,12 +433,11 @@ def simulate_attack(target_ip, count, port, protocol):
     except Exception as e:
         err_console.print(f"[red]❌ Lỗi: {e}[/red]")
 
-
 @cli.command()
 @click.option("--count", type=int, default=3, help="Số lần thử SSH")
 @click.option("--target", default="localhost", help="Máy đích")
 def simulate_ssh_brute(count, target):
-    """Giả lập tấn công brute-force SSH để tạo auth failure logs."""
+    
     console.print(f"[yellow]🎯 Giả lập {count} lần SSH sai mật khẩu tới {target}...[/yellow]")
 
     for i in range(count):
@@ -520,9 +452,6 @@ def simulate_ssh_brute(count, target):
 
     console.print("[green]✅ Giả lập hoàn tất.[/green]")
     console.print("[dim]👉 Chạy 'fw-cli sync' để đồng bộ logs.[/dim]")
-
-
-# ─── entry ──────────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
     cli()

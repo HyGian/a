@@ -1,10 +1,4 @@
-/**
- * @description Trang đăng nhập và đăng ký của Firewall Monitor.
- * Hỗ trợ cả hai chế độ: đăng nhập vào hệ thống và đăng ký tài khoản mới.
- * Tự động chuyển hướng đến dashboard nếu người dùng đã xác thực.
- * Giao diện thiết kế dạng form tập trung với nền gradient tối.
- * @module LoginPage
- */
+
 
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
@@ -12,11 +6,6 @@ import { authRegister } from '../services/authService';
 import Loading from '../components/common/Loading';
 import { useState } from 'react';
 
-/**
- * @description Component trang đăng nhập/đăng ký.
- * Quản lý form state cho cả hai chế độ, xử lý validation và gọi API xác thực.
- * @returns {JSX.Element|null} Form đăng nhập hoặc null nếu đã xác thực
- */
 const LoginPage = () => {
   const { isAuthenticated, login } = useAuth();
   const navigate = useNavigate();

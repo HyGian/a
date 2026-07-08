@@ -1,25 +1,10 @@
-/**
- * @description Component biểu đồ (Chart Widget) dùng trong Dashboard.
- * Hỗ trợ 3 loại biểu đồ: Line (đường), Bar (cột), Doughnut (tròn).
- * Sử dụng Chart.js và react-chartjs-2 để render.
- * @module ChartWidget
- */
+
 
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, LineElement, PointElement, ArcElement, Title, Tooltip, Legend, Filler } from 'chart.js';
 import { Line, Bar, Doughnut } from 'react-chartjs-2';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, LineElement, PointElement, ArcElement, Title, Tooltip, Legend, Filler);
 
-/**
- * @description Component biểu đồ linh hoạt hỗ trợ line, bar và doughnut charts.
- * Tự động chọn loại biểu đồ dựa trên prop type, có dữ liệu mặc định nếu không được cung cấp.
- * @param {Object} props - Thuộc tính của component
- * @param {'line'|'bar'|'doughnut'} [props.type='line'] - Loại biểu đồ
- * @param {string} [props.title] - Tiêu đề biểu đồ
- * @param {Object} [props.data] - Dữ liệu biểu đồ theo chuẩn Chart.js datasets
- * @param {Object} [props.options={}] - Tùy chọn cấu hình Chart.js bổ sung
- * @returns {JSX.Element} Chart widget
- */
 const ChartWidget = ({ type = 'line', title, data, options = {} }) => {
   const defaultOptions = {
     responsive: true,

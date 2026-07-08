@@ -1,31 +1,15 @@
-# ==============================================================================
-# promtail-config.yaml – Cấu hình Promtail (Log Agent cho Grafana Loki)
-# ==============================================================================
-# Mục đích:
-#   Promtail là agent thu thập log từ nhiều nguồn và đẩy lên Loki.
-#   Cấu hình này định nghĩa 2 job thu thập log:
-#     1. docker: log từ tất cả Docker containers
-#     2. syslog: log hệ thống từ /var/log/syslog
-#   Dữ liệu được gửi đến Loki tại http://loki:3100.
-# ==============================================================================
 
-# ─── Cấu hình server Promtail ─────────────────────────────────────────────────
 server:
-  http_listen_port: 9080   # Port HTTP để health check và ready check
-  grpc_listen_port: 0      # Tắt gRPC (không dùng)
+  http_listen_port: 9080
+  grpc_listen_port: 0
 
-# ─── Vị trí lưu trạng thái đọc file (tránh đọc lại log cũ khi restart) ───────
 positions:
   filename: /tmp/positions.yaml
 
-# ─── Điểm đích gửi log (Loki) ─────────────────────────────────────────────────
 clients:
   - url: http://loki:3100/loki/api/v1/push
 
-# ─── Cấu hình thu thập log (scrape_configs) ───────────────────────────────────
 scrape_configs:
-  # Job 1: Thu thập log từ tất cả Docker containers
-  #   Đọc từ /var/lib/docker/containers/*/*.log (stdout/stderr của containers)
   - job_name: docker
     static_configs:
       - targets:
@@ -34,8 +18,6 @@ scrape_configs:
           job: docker
           __path__: /var/lib/docker/containers/*/*.log
 
-  # Job 2: Thu thập syslog của máy host (kernel, systemd, auth, ...)
-  #   Đọc từ /var/log/syslog (log hệ thống chính trên Ubuntu/Debian)
   - job_name: syslog
     static_configs:
       - targets:
@@ -44,7 +26,6 @@ scrape_configs:
           job: syslog
           __path__: /var/log/syslog
 
-  # Job 3: Kernel log (iptables LOG rule output)
   - job_name: kern
     static_configs:
       - targets:

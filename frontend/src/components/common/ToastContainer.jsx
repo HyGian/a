@@ -1,17 +1,8 @@
-/**
- * @description Component container hiển thị danh sách toast notifications.
- * Nằm cố định ở góc dưới bên phải màn hình, hiển thị tối đa 5 toast
- * với animation slide-in. Hỗ trợ 4 loại: alert, success, error, info.
- * @module ToastContainer
- */
+
 
 import { useRef } from 'react';
 import { useToast } from '../../contexts/ToastContext';
 
-/**
- * @description Map icon SVG cho từng loại toast notification.
- * @constant {Object<string, JSX.Element>}
- */
 const icons = {
   alert: (
     <svg className="w-5 h-5 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -35,10 +26,6 @@ const icons = {
   ),
 };
 
-/**
- * @description Map màu nền cho từng loại toast notification.
- * @constant {Object<string, string>}
- */
 const bgColors = {
   alert: 'bg-rose-50 border-rose-200',
   success: 'bg-emerald-50 border-emerald-200',
@@ -46,16 +33,6 @@ const bgColors = {
   info: 'bg-blue-50 border-blue-200',
 };
 
-/**
- * @description Component hiển thị một toast đơn lẻ với icon, message và nút đóng.
- * @param {Object} props - Thuộc tính của component
- * @param {Object} props.toast - Dữ liệu toast
- * @param {number} props.toast.id - ID của toast
- * @param {string} props.toast.message - Nội dung thông báo
- * @param {'alert'|'success'|'error'|'info'} props.toast.type - Loại thông báo
- * @param {function} props.onRemove - Callback khi người dùng đóng toast
- * @returns {JSX.Element} Toast item
- */
 function ToastItem({ toast, onRemove }) {
   const ref = useRef(null);
 
@@ -75,11 +52,6 @@ function ToastItem({ toast, onRemove }) {
   );
 }
 
-/**
- * @description Component container quản lý việc hiển thị tất cả toast notifications.
- * Render danh sách toast từ ToastContext với animation slide-in.
- * @returns {JSX.Element} Toast container cố định ở góc dưới phải
- */
 export default function ToastContainer() {
   const { toasts, removeToast } = useToast();
 

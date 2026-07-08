@@ -1,20 +1,7 @@
-/**
- * @description Component form tạo và chỉnh sửa Firewall Rule.
- * Hỗ trợ cấu hình đầy đủ: chain, action, protocol, IP nguồn/đích, port, mô tả,
- * trạng thái kích hoạt. Tự động điền dữ liệu khi ở chế độ chỉnh sửa.
- * @module RuleForm
- */
+
 
 import { useState, useEffect } from 'react';
 
-/**
- * @description Component form nhập liệu cho firewall rule.
- * @param {Object} props - Thuộc tính của component
- * @param {function} props.onSave - Callback khi người dùng lưu rule (nhận ruleData object)
- * @param {Object|null} [props.initialData] - Dữ liệu rule ban đầu để chỉnh sửa (null nếu tạo mới)
- * @param {number} [props.initialData.id] - ID của rule đang chỉnh sửa
- * @returns {JSX.Element} Rule form component
- */
 const RuleForm = ({ onSave, initialData }) => {
   const [formData, setFormData] = useState({
     chain: 'INPUT',

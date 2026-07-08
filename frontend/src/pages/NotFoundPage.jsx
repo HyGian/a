@@ -1,14 +1,5 @@
-/**
- * @description Trang 404 - Không tìm thấy.
- * Hiển thị khi người dùng truy cập vào route không tồn tại trong ứng dụng.
- * Cung cấp liên kết quay về trang Dashboard.
- * @module NotFoundPage
- */
 
-/**
- * @description Component hiển thị giao diện lỗi 404 với liên kết quay về dashboard.
- * @returns {JSX.Element} Trang lỗi 404
- */
+
 const NotFoundPage = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">

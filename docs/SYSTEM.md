@@ -18,6 +18,67 @@ Frontend là React SPA build bằng Vite, styled bằng TailwindCSS. Nó chạy 
 
 Toàn bộ cấu hình container khai báo trong một file duy nhất: `docker-compose.yml`.
 
+## 1.1 LUỒNG HOẠT ĐỘNG TỔNG QUAN
+
+Dưới đây là luồng hoạt động end-to-end của toàn bộ hệ thống:
+
+### Khởi động hệ thống
+
+1. `docker-compose up -d` khởi động 7 container theo thứ tự phụ thuộc: MySQL → backend → frontend → nginx → loki → promtail → grafana.
+2. MySQL chạy healthcheck, backend đợi MySQL sẵn sàng rồi mới connect.
+3. Backend khởi động Express server trên port 5000, đăng ký polling alert mỗi 30s.
+4. Promtail bắt đầu scrape log từ `/var/log/syslog` và `/var/lib/docker/containers/*/*.log`, đẩy vào Loki.
+5. Nginx reverse proxy route request: `/api/*` → backend:5000, `/grafana/*` → grafana:3000, còn lại → frontend:3000.
+6. Frontend React SPA load từ nginx, user đăng nhập nhận JWT token.
+
+### Luồng quản lý luật iptables
+
+1. User mở trang Rules, frontend gọi `GET /api/rules` để load danh sách luật.
+2. User điền form thêm rule, frontend gọi `POST /api/rules`.
+3. Backend validate dữ liệu, lưu vào MySQL, chạy `iptables -A` để apply.
+4. Mọi thay đổi đều ghi vào `history_changes` để audit.
+5. Trang "Live iptables" gọi `GET /api/rules/iptables` parse output của `iptables -L -n -v --line-numbers`.
+
+### Luồng phát hiện tấn công
+
+1. Kernel/sshd/Docker container sinh log → Promtail scrape → Loki lưu trữ.
+2. Backend gọi `POST /api/logs/sync` → query Loki 3 nguồn:
+   - `{job="syslog"} |= "IPTABLES-DROPPED"` → port-scan
+   - `{job="syslog"} |= "Failed password"` → ssh-brute-force
+   - `{job="docker"} |= "error"` → docker-error
+3. Backend parse regex, upsert vào MySQL (`attack_logs`): nếu cùng IP + attack_type trong 1h → tăng packet_count, else → insert mới.
+4. Backend polling mỗi 30s query `attack_logs WHERE first_seen > lastCheckTime` → nếu có mới → ghi `/tmp/firewall-alerts/latest.json`.
+
+### Luồng cảnh báo desktop
+
+1. `alert-watcher.sh` chạy ngầm trên host, theo dõi `/tmp/firewall-alerts/latest.json` bằng md5 hash.
+2. Khi hash thay đổi, gọi `GET /api/alert/hash` → backend trả về `{ currentHash, lastNotifiedHash, shouldNotify }`.
+3. Nếu `shouldNotify=true` → phát âm thanh + `notify-send` desktop notification.
+4. User click "Đánh dấu đã đọc" → watcher gọi `POST /api/alert/read` → backend cập nhật `lastNotifiedHash` → `shouldNotify=false`.
+5. Reload watcher/backend không còn notify lại cho alert đó.
+
+### Luồng cảnh báo frontend
+
+1. Hook `useNotifications` chạy interval 30s, gọi `GET /api/logs/stats`.
+2. So sánh `totalAttacks` với lần trước: nếu tăng → hiện toast + cập nhật badge.
+3. Nếu user đã cấp quyền → gửi browser notification qua `Notification API`.
+4. User click vào dropdown thông báo → gọi `markAsRead()` → reset alert count.
+
+### Luồng giám sát trực tiếp
+
+1. User mở trang Monitor → frontend gọi `GET /api/monitor/view`.
+2. Backend query Loki lấy 30 dòng syslog + 30 dòng docker log mới nhất.
+3. Backend render HTML dark theme với auto-refresh 10s, trả về.
+4. Frontend nhúng HTML trong iframe, user thấy log realtime.
+
+### Luồng đồng bộ agent
+
+1. Agent gọi `POST /api/client/register` → server lưu vào bảng `agents`.
+2. Agent định kỳ `GET /api/client/sync-rules` → nhận danh sách active rules.
+3. Agent apply rules lên iptables cục bộ.
+4. Khi phát hiện tấn công, agent gọi `POST /api/client/logs` → server lưu vào `attack_logs`.
+5. Agent gọi `POST /api/client/heartbeat` định kỳ để server biết còn sống.
+
 ---
 
 ## 2. QUẢN LÝ TƯỜNG LỬA (IPTABLES)

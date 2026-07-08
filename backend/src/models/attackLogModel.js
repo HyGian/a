@@ -39,7 +39,7 @@ export async function listAttackLogs({ from = null, to = null, source_ip = null,
 export async function syncLogsToMySQL(userId) {
   const LOKI_URL = process.env.LOKI_URL || 'http://localhost:3100';
   const nowNs = String(BigInt(Date.now()) * 1000000n);
-  const startNs = String(BigInt(Date.now() - 5 * 60 * 1000) * 1000000n);
+  const startNs = String(BigInt(Date.now() - 15 * 60 * 1000) * 1000000n);
 
   let count = 0;
 
@@ -103,7 +103,7 @@ export async function syncLogsToMySQL(userId) {
   } catch (e) { console.warn('syncLogs ssh:', e.message?.slice(0, 80)); }
 
   try {
-    const q = encodeURIComponent('{job="docker"} |= "error"');
+    const q = encodeURIComponent('{job="docker"} |~ "(?i)error"');
     const url = `${LOKI_URL}/loki/api/v1/query_range?query=${q}&start=${startNs}&end=${nowNs}&limit=500&direction=forward`;
     const resp = await fetch(url);
     const data = await resp.json();

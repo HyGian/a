@@ -1,22 +1,8 @@
-/**
- * @description Component Dashboard hiển thị tổng quan hệ thống Firewall Monitor.
- * Bao gồm các StatsCard (tổng rules, tấn công, cảnh báo, lịch sử) và
- * các ChartWidget (biểu đồ timeline tấn công và top IP nguồn tấn công).
- * @module Dashboard
- */
+
 
 import StatsCard from './StatsCard';
 import ChartWidget from './ChartWidget';
 
-/**
- * @description Component tổng quan dashboard, tổng hợp và hiển thị dữ liệu thống kê.
- * Chuyển đổi dữ liệu thô từ props thành cấu trúc phù hợp cho biểu đồ Chart.js.
- * @param {Object} props - Thuộc tính của component
- * @param {Object} props.stats - Dữ liệu thống kê tổng quan (totalRules, totalAttacks, recentAlerts, totalHistory)
- * @param {Array} props.topIPs - Danh sách IP có số lượng tấn công cao nhất
- * @param {Array} props.trafficData - Dữ liệu lưu lượng mạng theo thời gian
- * @returns {JSX.Element} Dashboard view
- */
 const Dashboard = ({ stats, topIPs, trafficData }) => {
   const trafficChartData = {
     labels: trafficData?.map((d) => new Date(d.first_seen || d.timestamp || Date.now()).toLocaleTimeString()) || [],

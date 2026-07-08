@@ -1,17 +1,7 @@
-/**
- * @description Trang giám sát thời gian thực (Live Monitor).
- * Nhúng iframe hiển thị logs từ Loki + Promtail, tự động refresh mỗi 10 giây.
- * Dữ liệu bao gồm syslog và Docker container logs.
- * @module MonitorPage
- */
+
 
 import { useState } from 'react';
 
-/**
- * @description Component trang giám sát, hiển thị live logs qua iframe.
- * Sử dụng timestamp key để kích hoạt reload iframe khi người dùng nhấn "Tải lại".
- * @returns {JSX.Element} Trang giám sát với iframe live logs
- */
 const MonitorPage = () => {
   const [ts, setTs] = useState(Date.now());
 
