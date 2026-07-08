@@ -1,0 +1,197 @@
+# ==============================================================================
+# docker-compose.yml – Định nghĩa toàn bộ stack dịch vụ Firewall Monitor
+# ==============================================================================
+# Bao gồm các service:
+#   mysql    – Cơ sở dữ liệu chính, lưu users, rules, logs.
+#   backend  – API server Node.js (host network, privileged để dùng iptables).
+#   frontend – Giao diện React (Vite) chạy trên nginx.
+#   nginx    – Reverse proxy chính, route request đến backend/frontend/grafana.
+#   loki     – Hệ thống thu thập và lưu trữ log (Grafana Loki).
+#   promtail – Agent gửi log từ Docker và syslog lên Loki.
+#   grafana  – Dashboard trực quan hóa dữ liệu (log, metrics).
+# ==============================================================================
+
+services:
+  # ============================================================================
+  # MySQL 8.0 – Cơ sở dữ liệu quan hệ
+  #   Port ngoài: 3307 (tránh xung đột với MySQL host nếu có)
+  #   Tự động chạy script khởi tạo trong ./mysql/init khi container start lần đầu
+  #   Có healthcheck để backend đợi MySQL sẵn sàng trước khi kết nối
+  # ============================================================================
+  mysql:
+    image: mysql:8.0
+    container_name: firewall-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - firewall-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================================
+  # Backend – API Server Node.js (Express)
+  #   Dùng network_mode: host để có thể thao tác trực tiếp iptables của máy host
+  #   privileged: true để có quyền chạy lệnh iptables
+  #   Mount /etc/shadow và /etc/passwd (read-only) để xác thực mật khẩu hệ thống
+  # ============================================================================
+  backend:
+    build:
+      context: ./backend
+    image: firewall-monitor/firewall-backend:latest
+    container_name: firewall-backend
+    network_mode: host
+    privileged: true
+    volumes:
+      - /etc/shadow:/host-shadow:ro
+      - /etc/passwd:/host-passwd:ro
+      - /tmp/firewall-alerts:/tmp/firewall-alerts
+    environment:
+      - NODE_ENV=production
+      - TZ=Asia/Ho_Chi_Minh
+      - PORT=${PORT}
+      - JWT_SECRET=${JWT_SECRET}
+      - MYSQL_HOST=127.0.0.1
+      - MYSQL_PORT=3307
+      - MYSQL_USER=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_DATABASE}
+      - LOKI_URL=${LOKI_URL}
+      - FRONTEND_URL=${FRONTEND_URL}
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ============================================================================
+  # Frontend – Giao diện người dùng (React + Vite)
+  #   Port: 3000 (internal), build từ Dockerfile trong ./frontend
+  #   Proxy /api về backend thông qua nginx nội bộ
+  # ============================================================================
+  frontend:
+    build:
+      context: ./frontend
+    image: ${DOCKER_USER:-firewall-monitor}/firewall-frontend:latest
+    container_name: firewall-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_URL=/api
+    depends_on:
+      - backend
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - firewall-net
+    restart: unless-stopped
+
+  # ============================================================================
+  # Nginx – Reverse Proxy
+  #   Port: 80 (HTTP chính) và 8080 (dự phòng)
+  #   Route: / → frontend, /api/ → backend, /grafana/ → grafana
+  # ============================================================================
+  nginx:
+    build:
+      context: ./nginx
+    image: ${DOCKER_USER:-firewall-monitor}/firewall-nginx:latest
+    container_name: firewall-nginx
+    ports:
+      - "${NGINX_PORT:-80}:80"
+      - "8080:8080"
+    depends_on:
+      - backend
+      - frontend
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - firewall-net
+    restart: unless-stopped
+
+  # ============================================================================
+  # Loki – Hệ thống aggregate log (Grafana Loki)
+  #   Port: 3100, nhận log từ Promtail và cung cấp dữ liệu cho Grafana
+  #   Cấu hình lưu trữ local filesystem trong ./loki/data
+  # ============================================================================
+  loki:
+    image: grafana/loki:2.9.3
+    container_name: firewall-loki
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki/loki-config.yaml:/etc/loki/local-config.yaml:ro
+      - ./loki/data:/var/loki
+    networks:
+      - firewall-net
+    restart: unless-stopped
+
+  # ============================================================================
+  # Promtail – Agent thu thập log và gửi lên Loki
+  #   Đọc log từ Docker containers và syslog của máy host
+  #   Gửi dữ liệu đến Loki qua HTTP API (loki:3100)
+  # ============================================================================
+  promtail:
+    image: grafana/promtail:latest
+    container_name: firewall-promtail
+    command: ["-config.file=/etc/promtail/config.yaml"]
+    volumes:
+      - ./promtail/promtail-config.yaml:/etc/promtail/config.yaml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/log:/var/log:ro
+    networks:
+      - firewall-net
+    restart: unless-stopped
+
+  # ============================================================================
+  # Grafana – Dashboard trực quan hóa
+  #   Port: 3001, anonymous read-only access, sub-path /grafana qua nginx
+  #   Datasource: Loki (tự động provision từ ./grafana/datasources)
+  #   Dashboard: tự động import từ ./grafana/dashboards
+  # ============================================================================
+  grafana:
+    build:
+      context: ./grafana
+    image: ${DOCKER_USER:-firewall-monitor}/firewall-grafana:latest
+    container_name: firewall-grafana
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_NAME=Main Org.
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+      - GF_SECURITY_ALLOW_EMBEDDING=true
+      - GF_SERVER_ROOT_URL=%(protocol)s://%(domain)s/grafana
+      - GF_SERVER_SERVE_FROM_SUB_PATH=true
+    networks:
+      - firewall-net
+    restart: unless-stopped
+
+# ==============================================================================
+# Network: firewall-net – Mạng bridge nội bộ cho các service giao tiếp
+# ==============================================================================
+networks:
+  firewall-net:
+    driver: bridge
+
+# ==============================================================================
+# Volumes: Lưu trữ dữ liệu bền vững (survive container restart/rebuild)
+# ==============================================================================
+volumes:
+  mysql_data:
+  grafana_data:

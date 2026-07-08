@@ -1,0 +1,67 @@
+# ==============================================================================
+# loki-config.yaml – Cấu hình Grafana Loki (Log Aggregation System)
+# ==============================================================================
+# Mục đích:
+#   Loki nhận log từ Promtail, lưu trữ trên filesystem cục bộ, và cung cấp
+#   API truy vấn cho Grafana. Cấu hình này tối ưu cho deployment nhỏ/vừa.
+#
+# Các thành phần chính:
+#   - ingester:      Xử lý và lưu log vào storage
+#   - schema_config:  Cấu trúc index và storage backend (TSDB + filesystem)
+#   - storage_config: Đường dẫn lưu trữ thực tế
+#   - limits_config:  Giới hạn (vd: retention 31 ngày)
+# ==============================================================================
+
+# ─── Tắt xác thực (internal network only) ─────────────────────────────────────
+auth_enabled: false
+
+# ─── Cấu hình server ──────────────────────────────────────────────────────────
+server:
+  http_listen_port: 3100   # Port HTTP API (truy vấn log, push log)
+  grpc_listen_port: 9096   # Port gRPC cho internal communication
+
+# ─── Cấu hình Ingester (xử lý log đầu vào) ────────────────────────────────────
+ingester:
+  lifecycler:
+    address: 127.0.0.1
+    ring:
+      kvstore:
+        store: inmemory        # Lưu ring state trong memory (single instance)
+      replication_factor: 1    # Không replicate (chỉ 1 instance)
+  chunk_idle_period: 5m        # Thời gian chờ trước khi flush chunk
+  chunk_retain_period: 30s     # Thời gian giữ chunk sau khi flush
+  wal:
+    dir: /var/loki/wal          # Write-Ahead Log directory
+
+# ─── Cấu trúc schema (định dạng index và storage) ─────────────────────────────
+schema_config:
+  configs:
+    - from: "2024-01-01"
+      store: tsdb              # Dùng TSDB (Time Series Database) index
+      object_store: filesystem # Lưu object (chunks) trên filesystem
+      schema: v13              # Phiên bản schema mới nhất
+      index:
+        prefix: index_         # Tiền tố tên file index
+        period: 24h            # Chu kỳ tạo index mới (mỗi 24 giờ)
+
+# ─── Cấu hình storage filesystem ──────────────────────────────────────────────
+storage_config:
+  tsdb_shipper:
+    active_index_directory: /var/loki/tsdb-index   # Index đang active
+    cache_location: /var/loki/tsdb-cache            # Cache index
+  filesystem:
+    directory: /var/loki/chunks                     # Thư mục lưu log chunks
+
+# ─── Cấu hình Compactor (nén và dọn dẹp dữ liệu cũ) ──────────────────────────
+compactor:
+  working_directory: /var/loki/compactor
+
+# ─── Giới hạn hệ thống ────────────────────────────────────────────────────────
+limits_config:
+  retention_period: 744h
+  ingestion_rate_mb: 100
+  ingestion_burst_size_mb: 200      # Tự động xóa log sau 744 giờ (31 ngày)
+
+# ─── Tắt gửi analytics về Grafana Labs ────────────────────────────────────────
+analytics:
+  reporting_enabled: false

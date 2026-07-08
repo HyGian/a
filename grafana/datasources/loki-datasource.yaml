@@ -1,0 +1,25 @@
+# ==============================================================================
+# loki-datasource.yaml – Cấu hình Datasource Loki cho Grafana
+# ==============================================================================
+# Mục đích:
+#   Tự động provision (cấu hình sẵn) datasource Loki trong Grafana.
+#   Khi container Grafana khởi động, datasource này được tạo tự động,
+#   không cần cấu hình thủ công qua giao diện web.
+#
+# Cấu hình:
+#   - Tên datasource: Loki
+#   - UID cố định:    loki (dùng để reference trong dashboard JSON)
+#   - URL nội bộ:     http://loki:3100 (trong mạng Docker firewall-net)
+#   - Default:        true (datasource mặc định cho tất cả dashboard)
+# ==============================================================================
+
+apiVersion: 1
+
+datasources:
+  - name: Loki                      # Tên hiển thị trong Grafana UI
+    type: loki                      # Loại datasource: Grafana Loki
+    uid: loki                       # Unique ID cố định (dùng trong dashboard JSON)
+    access: proxy                   # Grafana proxy request thay vì browser direct
+    url: http://loki:3100           # Địa chỉ Loki service trong Docker network
+    isDefault: true                 # Datasource mặc định
+    editable: true                  # Cho phép chỉnh sửa qua UI nếu cần

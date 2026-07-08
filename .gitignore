@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+*.log
+.DS_Store
+.env
+.env.local
+.env.*.local
+logs/
+*.pid
+loki/data/
+promtail/data/
+mysql/data/
+.docs
