@@ -28,23 +28,12 @@ const Layout = ({ children }) => {
       <Header />
       <div className="flex">
         <Sidebar />
-        <main className="flex-1 p-6 min-w-0">{children}</main>
+        <main className="flex-1 p-6">{children}</main>
       </div>
       <Footer />
     </div>
   );
 };
-
-const GrafanaLayout = ({ children }) => (
-  <div className="min-h-screen bg-gray-100">
-    <Header />
-    <div className="flex">
-      <Sidebar />
-      <main className="flex-1 p-6 min-w-0">{children}</main>
-    </div>
-    <Footer />
-  </div>
-);
 
 export default function App() {
   return (
@@ -55,7 +44,7 @@ export default function App() {
         <Route path="/rules" element={<PrivateRoute><Layout><RulesPage /></Layout></PrivateRoute>} />
         <Route path="/logs" element={<PrivateRoute><Layout><LogsPage /></Layout></PrivateRoute>} />
         <Route path="/monitor" element={<PrivateRoute><Layout><MonitorPage /></Layout></PrivateRoute>} />
-        <Route path="/grafana-view" element={<GrafanaLayout><GrafanaPage /></GrafanaLayout>} />
+        <Route path="/grafana-view" element={<PrivateRoute><Layout><GrafanaPage /></Layout></PrivateRoute>} />
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

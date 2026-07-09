@@ -1,5 +1,3 @@
-
-
 import { useState, useEffect } from 'react';
 import { dashboardService } from '../services/dashboardService';
 import { useToast } from '../contexts/ToastContext';
@@ -10,6 +8,7 @@ const DashboardPage = () => {
   const [stats, setStats] = useState(null);
   const [topIPs, setTopIPs] = useState([]);
   const [trafficData, setTrafficData] = useState([]);
+  const [attackStats, setAttackStats] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const { clearAlert } = useToast();
@@ -19,21 +18,23 @@ const DashboardPage = () => {
     localStorage.setItem('fw_last_seen', new Date().toISOString());
     const fetchData = async () => {
       try {
-        const [summaryRes, ipsRes, logsRes] = await Promise.all([
+        const [summaryRes, ipsRes, logsRes, statsRes] = await Promise.all([
           dashboardService.getSummary(),
           dashboardService.getTopAttackIPs(10),
           dashboardService.getTrafficData({ hours: 24 }),
+          dashboardService.getStats(),
         ]);
         setStats(summaryRes.logSummary || summaryRes);
         setTopIPs(ipsRes);
         setTrafficData(logsRes);
+        setAttackStats(statsRes || []);
       } catch (err) {
         setError(err.message || 'Không thể tải dữ liệu');
-      } finally {
-        setLoading(false);
-      }
+      } finally { setLoading(false); }
     };
     fetchData();
+    const interval = setInterval(fetchData, 60000);
+    return () => clearInterval(interval);
   }, []);
 
   if (loading) return <Loading size="lg" text="Đang tải dashboard..." />;
@@ -41,9 +42,10 @@ const DashboardPage = () => {
 
   return (
     <Dashboard
-      stats={stats}
+      summary={stats}
       topIPs={topIPs}
-      trafficData={trafficData}
+      traffic={trafficData}
+      attackStats={attackStats}
     />
   );
 };

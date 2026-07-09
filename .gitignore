@@ -11,4 +11,4 @@ logs/
 loki/data/
 promtail/data/
 mysql/data/
-.docs
+.docs/

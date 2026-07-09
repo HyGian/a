@@ -14,7 +14,7 @@ CYAN   = "\033[0;36m"
 BOLD   = "\033[1m"
 NC     = "\033[0m"
 
-def H(title):   print(f"\n{BOLD}{CYAN}{'='*55}\n  {title}\n{'='*55}{NC}\n")
+def H(title):   print(f"\n{BOLD}{CYAN}  {title}{NC}\n")
 def S(text):    print(f"  {YELLOW}▸ {text}{NC}")
 def OK(text):   print(f"    {GREEN}✓ {text}{NC}")
 def ERR(text):  print(f"    {RED}✗ {text}{NC}")
@@ -228,12 +228,9 @@ def battle_report():
 
 def main():
     print(f"""
-{BOLD}{RED}╔══════════════════════════════════════════════════╗
-║   FIREWALL MONITOR — MÔ PHỎNG TẤN CÔNG THỰC TẾ   ║
-║   Pipeline: syslog → Promtail → Loki → MySQL       ║
-╚══════════════════════════════════════════════════╝{NC}
-
-{BOLD}Thời gian:{NC} {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+{BOLD}{RED}FIREWALL MONITOR — MÔ PHỎNG TẤN CÔNG THỰC TẾ{NC}
+Pipeline: syslog → Promtail → Loki → MySQL
+{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
 
 {BOLD}Kịch bản:{NC}
   1. Trinh sát — quét 12+ cổng TCP/UDP/ICMP
@@ -265,11 +262,11 @@ def main():
     before = api("/alert/hash")
     hash_before = before.get("currentHash","") if before else ""
 
-    print(f"\n  {BOLD}{RED}▬▬▬ BẮT ĐẦU TẤN CÔNG ▬▬▬{NC}\n")
+    print(f"\n  {BOLD}{RED}BẮT ĐẦU TẤN CÔNG{NC}\n")
     simulate_reconnaissance()
     simulate_bruteforce()
     simulate_exploitation()
-    print(f"\n  {BOLD}{RED}▬▬▬ KẾT THÚC TẤN CÔNG ▬▬▬{NC}\n")
+    print(f"\n  {BOLD}{RED}KẾT THÚC TẤN CÔNG{NC}\n")
 
     battle_report()
 
@@ -283,9 +280,7 @@ def main():
     else:
         WARN("Hash chưa đổi — đợi alert poll 30s rồi kiểm tra chuông")
 
-    print(f"\n{BOLD}{GREEN}══════════════════════════════════════{NC}")
-    print(f"{BOLD}{GREEN}  HOÀN TẤT — HỆ THỐNG ĐÃ GHI NHẬN TẤN CÔNG{NC}")
-    print(f"{BOLD}{GREEN}══════════════════════════════════════{NC}\n")
+    print(f"\n{BOLD}{GREEN}HOÀN TẤT — HỆ THỐNG ĐÃ GHI NHẬN TẤN CÔNG{NC}\n")
 
 if __name__ == "__main__":
     main()
